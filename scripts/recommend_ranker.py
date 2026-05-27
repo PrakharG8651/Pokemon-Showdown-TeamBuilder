@@ -1,6 +1,7 @@
 import argparse
 import json
 import pickle
+import re
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +23,48 @@ ROLE_KEYWORDS = {
     "control": "speedControl",
 }
 
+ITEM_SLUG_OVERRIDES = {
+    "rockyhelmet": "rocky-helmet",
+    "heavydutyboots": "heavy-duty-boots",
+    "choicescarf": "choice-scarf",
+    "choicespecs": "choice-specs",
+    "choiceband": "choice-band",
+    "focussash": "focus-sash",
+    "assaultvest": "assault-vest",
+    "covertcloak": "covert-cloak",
+    "safetygoggles": "safety-goggles",
+    "clearamulet": "clear-amulet",
+    "boosterenergy": "booster-energy",
+    "terrainextender": "terrain-extender",
+    "toxicorb": "toxic-orb",
+    "flameorb": "flame-orb",
+    "lifeorb": "life-orb",
+    "throatspray": "throat-spray",
+    "blacksludge": "black-sludge",
+    "eviolite": "eviolite",
+    "leftovers": "leftovers",
+}
+
+
+def slugify_item(item_name):
+    raw = normalize(item_name)
+    compact = raw.replace(" ", "").replace("-", "")
+    if compact in ITEM_SLUG_OVERRIDES:
+        return ITEM_SLUG_OVERRIDES[compact]
+    slug = raw
+    slug = slug.replace(" ", "-")
+    slug = slug.replace("'", "")
+    slug = slug.replace(".", "")
+    slug = slug.replace("%", "")
+    return slug
+
+
+def item_image_url(item_name):
+    slug = slugify_item(item_name or "")
+    if not slug:
+        return None
+    return f"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/{slug}.png"
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Recommend Pokemon using trained ranker.")
@@ -35,6 +78,74 @@ def parse_args():
 
 def normalize(name):
     return str(name).strip().lower()
+
+
+def build_evs_and_nature(candidate, category):
+    stats = candidate.get("stats", {})
+    hp = int(stats.get("hp", 0))
+    atk = int(stats.get("atk", 0))
+    deff = int(stats.get("def", 0))
+    spa = int(stats.get("spa", 0))
+    spd = int(stats.get("spd", 0))
+    spe = int(stats.get("spe", 0))
+
+    if category in {"physical_sweeper", "speed_control"}:
+        return "252 Atk / 4 Def / 252 Spe", "Jolly"
+    if category == "special_sweeper":
+        return "4 Def / 252 SpA / 252 Spe", "Timid"
+    if category == "hazard_lead":
+        if spe >= 95:
+            return "252 HP / 4 Def / 252 Spe", "Jolly"
+        return "252 HP / 252 Def / 4 SpD", "Impish"
+    if category == "hazard_control":
+        return "252 HP / 200 Def / 56 Spe", "Impish"
+    if category == "physical_wall":
+        return "252 HP / 252 Def / 4 SpD", "Impish"
+    if category == "special_wall":
+        return "252 HP / 4 Def / 252 SpD", "Careful"
+    if category == "pivot":
+        if atk >= spa:
+            return "248 HP / 8 Atk / 252 Spe", "Jolly"
+        return "248 HP / 8 SpA / 252 Spe", "Timid"
+
+    # Balanced fallback from actual offensive bias.
+    if atk > spa + 15:
+        return "252 Atk / 4 SpD / 252 Spe", "Jolly"
+    if spa > atk + 15:
+        return "4 Def / 252 SpA / 252 Spe", "Timid"
+    if hp + deff >= hp + spd:
+        return "252 HP / 252 Def / 4 SpD", "Bold"
+    return "252 HP / 4 Def / 252 SpD", "Calm"
+
+
+def classify_candidate(candidate):
+    roles = candidate.get("roleScores", {})
+    stats = candidate.get("statFeatures", {})
+    raw_stats = candidate.get("stats", {})
+    atk = raw_stats.get("atk", 0)
+    spa = raw_stats.get("spa", 0)
+    bulk = stats.get("bulkIndex", 0.0)
+    speed = stats.get("speNorm", 0.0)
+
+    if roles.get("hazardRemoval", 0.0) >= 0.35:
+        return "hazard_control", "Hazard Control"
+    if roles.get("hazardSetter", 0.0) >= 0.45:
+        return "hazard_lead", "Hazard Lead"
+    if roles.get("pivot", 0.0) >= 0.4:
+        return "pivot", "Pivot"
+    if roles.get("setup", 0.0) >= 0.4 and atk >= spa:
+        return "physical_sweeper", "Physical Sweeper"
+    if roles.get("setup", 0.0) >= 0.4 and spa > atk:
+        return "special_sweeper", "Special Sweeper"
+    if bulk >= 0.45 and speed < 0.35:
+        if raw_stats.get("def", 0) >= raw_stats.get("spd", 0):
+            return "physical_wall", "Physical Wall"
+        return "special_wall", "Special Wall"
+    if speed >= 0.5:
+        return "speed_control", "Speed Control"
+    if spa > atk:
+        return "special_sweeper", "Special Breaker"
+    return "physical_sweeper", "Physical Breaker"
 
 
 def vec_for_pair(anchor, cand):
@@ -101,6 +212,9 @@ def candidate_reason(candidate, role_needs, playstyle):
     reasons = []
     roles = candidate.get("roleScores", {})
     best_role = max(roles.items(), key=lambda x: x[1])[0] if roles else None
+    category_key, category_label = classify_candidate(candidate)
+    del category_key
+    reasons.append(f"Category: {category_label}")
     if best_role and roles.get(best_role, 0) > 0.05:
         reasons.append(f"Strong {best_role} profile from usage data")
     if role_needs:
@@ -109,7 +223,7 @@ def candidate_reason(candidate, role_needs, playstyle):
         reasons.append(f"Fits {playstyle} team tendencies")
     if not reasons:
         reasons.append("High historical synergy and usage fit")
-    return ". ".join(reasons[:2]) + "."
+    return ". ".join(reasons[:3]) + "."
 
 
 def main():
@@ -160,13 +274,19 @@ def main():
     for score, cand in ranked[: args.topk]:
         moves = cand.get("topMoves", [])[:4]
         item = cand.get("topItem") or (cand.get("topItems", [None])[0])
+        category_key, category_label = classify_candidate(cand)
+        ev_spread, nature = build_evs_and_nature(cand, category_key)
+        pretty_moves = [re.sub(r"([a-z])([A-Z])", r"\1 \2", m).replace("-", " ").title() for m in moves]
         picks.append(
             {
                 "pokemon": cand["name"],
+                "category": category_label,
                 "item": item or "Leftovers",
-                "moves": moves if moves else ["protect", "toxic", "substitute", "earthquake"],
-                "evSpread": "Data-driven baseline (to be refined with spreads model)",
-                "nature": "Adaptive",
+                "itemImage": item_image_url(item or "leftovers"),
+                "moves": pretty_moves if pretty_moves else ["Protect", "Toxic", "Substitute", "Earthquake"],
+                "image": cand.get("image"),
+                "evSpread": ev_spread,
+                "nature": nature,
                 "score": round(score, 4),
                 "reason": candidate_reason(cand, args.role_needs, args.playstyle),
             }

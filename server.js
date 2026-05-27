@@ -14,8 +14,11 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.post("/api/recommend", (req, res) => {
-  const { format, playstyle, partialTeam, roleNeeds, month, topK } = req.body ?? {};
+  const { format, playstyle, partialTeam, roleNeeds, teamProperties, month, topK } = req.body ?? {};
   const modelMonth = month || "2026-04";
+  const roleNeedsText = Array.isArray(teamProperties)
+    ? teamProperties.join(", ")
+    : roleNeeds || "";
 
   const args = [
     "scripts/recommend_ranker.py",
@@ -24,7 +27,7 @@ app.post("/api/recommend", (req, res) => {
     "--partial-team",
     partialTeam || "",
     "--role-needs",
-    roleNeeds || "",
+    roleNeedsText,
     "--playstyle",
     playstyle || "balanced",
     "--topk",
@@ -46,7 +49,7 @@ app.post("/api/recommend", (req, res) => {
         playstyle: playstyle || "balanced",
         basedOn: {
           partialTeam: partialTeam || "",
-          roleNeeds: roleNeeds || ""
+          roleNeeds: roleNeedsText
         },
         model: {
           type: "logistic-ranker-baseline",

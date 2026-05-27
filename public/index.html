@@ -39,13 +39,26 @@
             placeholder="e.g. Dragapult, Kingambit, Rotom-Wash"
           />
 
-          <label for="roleNeeds">Role Needs</label>
-          <input
-            id="roleNeeds"
-            name="roleNeeds"
-            type="text"
-            placeholder="e.g. hazard control, special wall"
-          />
+          <label>Team Properties (choose up to 8)</label>
+          <div id="team-properties" class="checkbox-grid">
+            <label><input type="checkbox" name="teamProperties" value="hazard setter" /> Hazard Setter</label>
+            <label><input type="checkbox" name="teamProperties" value="hazard removal" /> Hazard Removal</label>
+            <label><input type="checkbox" name="teamProperties" value="pivot" /> Pivot</label>
+            <label><input type="checkbox" name="teamProperties" value="speed control" /> Speed Control</label>
+            <label><input type="checkbox" name="teamProperties" value="physical sweeper" /> Physical Sweeper</label>
+            <label><input type="checkbox" name="teamProperties" value="special sweeper" /> Special Sweeper</label>
+            <label><input type="checkbox" name="teamProperties" value="physical wall" /> Physical Wall</label>
+            <label><input type="checkbox" name="teamProperties" value="special wall" /> Special Wall</label>
+            <label><input type="checkbox" name="teamProperties" value="stall core" /> Stall Core</label>
+            <label><input type="checkbox" name="teamProperties" value="bulky offense" /> Bulky Offense</label>
+            <label><input type="checkbox" name="teamProperties" value="weather support" /> Weather Support</label>
+            <label><input type="checkbox" name="teamProperties" value="terrain support" /> Terrain Support</label>
+            <label><input type="checkbox" name="teamProperties" value="status spreader" /> Status Spreader</label>
+            <label><input type="checkbox" name="teamProperties" value="late game cleaner" /> Late Game Cleaner</label>
+            <label><input type="checkbox" name="teamProperties" value="revenge killer" /> Revenge Killer</label>
+            <label><input type="checkbox" name="teamProperties" value="cleric support" /> Cleric Support</label>
+          </div>
+          <p id="team-properties-note" class="muted">0 selected (max 8)</p>
 
           <button type="submit">Get Suggestions</button>
         </form>
