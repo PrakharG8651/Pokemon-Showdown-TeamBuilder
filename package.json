@@ -1,0 +1,21 @@
+{
+  "name": "pokemon-showdown-analyzer",
+  "version": "0.1.0",
+  "description": "Starter web app for Pokemon team recommendation",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "pokemon",
+    "showdown",
+    "team-builder",
+    "ml"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

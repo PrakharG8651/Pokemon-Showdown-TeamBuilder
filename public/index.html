@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pokemon Showdown Analyzer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header>
+        <h1>Pokemon Showdown Analyzer</h1>
+        <p>Build a smarter competitive team with data + ML.</p>
+      </header>
+
+      <section class="card">
+        <h2>Team Input</h2>
+        <form id="recommendation-form">
+          <label for="format">Format</label>
+          <select id="format" name="format" required>
+            <option value="gen9ou">Gen 9 OU</option>
+            <option value="gen9ubers">Gen 9 Ubers</option>
+            <option value="gen9vgc2024regg">VGC Regulation G</option>
+          </select>
+
+          <label for="playstyle">Playstyle</label>
+          <select id="playstyle" name="playstyle" required>
+            <option value="balanced">Balanced</option>
+            <option value="offense">Offense</option>
+            <option value="bulky_offense">Bulky Offense</option>
+            <option value="stall">Stall</option>
+          </select>
+
+          <label for="partialTeam">Current Team (comma separated)</label>
+          <input
+            id="partialTeam"
+            name="partialTeam"
+            type="text"
+            placeholder="e.g. Dragapult, Kingambit, Rotom-Wash"
+          />
+
+          <label for="roleNeeds">Role Needs</label>
+          <input
+            id="roleNeeds"
+            name="roleNeeds"
+            type="text"
+            placeholder="e.g. hazard control, special wall"
+          />
+
+          <button type="submit">Get Suggestions</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Recommended Picks</h2>
+        <div id="result">
+          <p class="muted">Submit your team inputs to see recommendations.</p>
+        </div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
