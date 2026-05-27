@@ -5,7 +5,11 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "data:fetch": "node scripts/fetch_competitive_data.js",
+    "data:features": "node scripts/build_features.js",
+    "data:train-examples": "node scripts/build_train_examples.js",
+    "model:train": "python scripts/train_ranker.py"
   },
   "keywords": [
     "pokemon",

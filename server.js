@@ -1,49 +1,67 @@
 const express = require("express");
 const path = require("path");
+const { execFile } = require("child_process");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
+app.use("/data", express.static(path.join(__dirname, "data")));
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, service: "pokemon-showdown-analyzer" });
 });
 
 app.post("/api/recommend", (req, res) => {
-  const { format, playstyle, partialTeam, roleNeeds } = req.body ?? {};
+  const { format, playstyle, partialTeam, roleNeeds, month, topK } = req.body ?? {};
+  const modelMonth = month || "2026-04";
 
-  // Placeholder baseline output until ML model is integrated.
-  const recommendation = {
-    format: format || "gen9ou",
-    playstyle: playstyle || "balanced",
-    basedOn: {
-      partialTeam: partialTeam || "",
-      roleNeeds: roleNeeds || ""
-    },
-    picks: [
-      {
-        pokemon: "Great Tusk",
-        item: "Leftovers",
-        moves: ["Rapid Spin", "Earthquake", "Knock Off", "Stealth Rock"],
-        evSpread: "252 HP / 252 Def / 4 Atk",
-        nature: "Impish",
-        reason: "Provides hazard control and physical bulk for many balanced teams."
-      },
-      {
-        pokemon: "Gholdengo",
-        item: "Choice Scarf",
-        moves: ["Make It Rain", "Shadow Ball", "Focus Blast", "Trick"],
-        evSpread: "4 Def / 252 SpA / 252 Spe",
-        nature: "Timid",
-        reason: "Adds speed control and spinblock support."
-      }
-    ],
-    nextStep: "Replace this placeholder logic with the ranking model output."
-  };
+  const args = [
+    "scripts/recommend_ranker.py",
+    "--month",
+    modelMonth,
+    "--partial-team",
+    partialTeam || "",
+    "--role-needs",
+    roleNeeds || "",
+    "--playstyle",
+    playstyle || "balanced",
+    "--topk",
+    String(topK || 6)
+  ];
 
-  res.json(recommendation);
+  execFile("python", args, { cwd: __dirname }, (error, stdout, stderr) => {
+    if (error) {
+      return res.status(500).json({
+        error: "Model inference failed",
+        details: stderr || error.message
+      });
+    }
+
+    try {
+      const data = JSON.parse(stdout.trim());
+      return res.json({
+        format: format || "gen9ou",
+        playstyle: playstyle || "balanced",
+        basedOn: {
+          partialTeam: partialTeam || "",
+          roleNeeds: roleNeeds || ""
+        },
+        model: {
+          type: "logistic-ranker-baseline",
+          month: modelMonth
+        },
+        recognizedTeam: data.partialTeamRecognized || [],
+        picks: data.picks || []
+      });
+    } catch (parseErr) {
+      return res.status(500).json({
+        error: "Could not parse model output",
+        details: parseErr.message
+      });
+    }
+  });
 });
 
 app.listen(PORT, () => {

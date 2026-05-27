@@ -1,0 +1,12 @@
+{
+  "month": "2026-04",
+  "test_ratio": 0.2,
+  "train_samples": 4704,
+  "test_samples": 1516,
+  "train_anchors": 104,
+  "test_anchors": 27,
+  "roc_auc": 0.650127749041012,
+  "hit_at_1": 0.5555555555555556,
+  "hit_at_3": 0.7777777777777778,
+  "hit_at_5": 0.9259259259259259
+}
