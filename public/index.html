@@ -7,67 +7,155 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main class="container">
-      <header>
-        <h1>Pokemon Showdown Analyzer</h1>
-        <p>Build a smarter competitive team with data + ML.</p>
+    <main class="shell">
+      <header class="app-header">
+        <div>
+          <p class="eyebrow">Competitive team recommender</p>
+          <h1>Pokemon Showdown Analyzer</h1>
+        </div>
+        <div class="status-pill" id="health-pill">Checking model</div>
       </header>
 
-      <section class="card">
-        <h2>Team Input</h2>
-        <form id="recommendation-form">
-          <label for="format">Format</label>
-          <select id="format" name="format" required>
-            <option value="gen9ou">Gen 9 OU</option>
-            <option value="gen9ubers">Gen 9 Ubers</option>
-            <option value="gen9vgc2024regg">VGC Regulation G</option>
-          </select>
-
-          <label for="playstyle">Playstyle</label>
-          <select id="playstyle" name="playstyle" required>
-            <option value="balanced">Balanced</option>
-            <option value="offense">Offense</option>
-            <option value="bulky_offense">Bulky Offense</option>
-            <option value="stall">Stall</option>
-          </select>
-
-          <label for="partialTeam">Current Team (comma separated)</label>
-          <input
-            id="partialTeam"
-            name="partialTeam"
-            type="text"
-            placeholder="e.g. Dragapult, Kingambit, Rotom-Wash"
-          />
-
-          <label>Team Properties (choose up to 8)</label>
-          <div id="team-properties" class="checkbox-grid">
-            <label><input type="checkbox" name="teamProperties" value="hazard setter" /> Hazard Setter</label>
-            <label><input type="checkbox" name="teamProperties" value="hazard removal" /> Hazard Removal</label>
-            <label><input type="checkbox" name="teamProperties" value="pivot" /> Pivot</label>
-            <label><input type="checkbox" name="teamProperties" value="speed control" /> Speed Control</label>
-            <label><input type="checkbox" name="teamProperties" value="physical sweeper" /> Physical Sweeper</label>
-            <label><input type="checkbox" name="teamProperties" value="special sweeper" /> Special Sweeper</label>
-            <label><input type="checkbox" name="teamProperties" value="physical wall" /> Physical Wall</label>
-            <label><input type="checkbox" name="teamProperties" value="special wall" /> Special Wall</label>
-            <label><input type="checkbox" name="teamProperties" value="stall core" /> Stall Core</label>
-            <label><input type="checkbox" name="teamProperties" value="bulky offense" /> Bulky Offense</label>
-            <label><input type="checkbox" name="teamProperties" value="weather support" /> Weather Support</label>
-            <label><input type="checkbox" name="teamProperties" value="terrain support" /> Terrain Support</label>
-            <label><input type="checkbox" name="teamProperties" value="status spreader" /> Status Spreader</label>
-            <label><input type="checkbox" name="teamProperties" value="late game cleaner" /> Late Game Cleaner</label>
-            <label><input type="checkbox" name="teamProperties" value="revenge killer" /> Revenge Killer</label>
-            <label><input type="checkbox" name="teamProperties" value="cleric support" /> Cleric Support</label>
+      <section class="workspace">
+        <form id="recommendation-form" class="panel input-panel">
+          <div class="panel-heading">
+            <p class="eyebrow">User input</p>
+            <h2>Build around a partial team</h2>
           </div>
-          <p id="team-properties-note" class="muted">0 selected (max 8)</p>
 
-          <button type="submit">Get Suggestions</button>
+          <div class="field-row">
+            <label for="format">Format</label>
+            <select id="format" name="format" required>
+              <option value="gen9ou">Gen 9 OU</option>
+              <option value="gen9ubers">Gen 9 Ubers</option>
+              <option value="gen9vgc2024regg">VGC Regulation G</option>
+            </select>
+          </div>
+
+          <div class="field-row">
+            <label for="playstyle">Style</label>
+            <select id="playstyle" name="playstyle" required>
+              <option value="balanced">Balanced</option>
+              <option value="offense">Offense</option>
+              <option value="bulky_offense">Bulky offense</option>
+              <option value="stall">Stall</option>
+            </select>
+          </div>
+
+          <div class="field-row full">
+            <label for="partialTeam">Current team</label>
+            <input
+              id="partialTeam"
+              name="partialTeam"
+              type="text"
+              placeholder="Dragapult, Kingambit, Rotom-Wash"
+            />
+          </div>
+
+          <div class="field-row full">
+            <div class="label-line">
+              <label>Missing role vector</label>
+              <span id="team-properties-note">0 selected</span>
+            </div>
+            <div id="team-properties" class="role-grid">
+              <p class="role-group">Offense</p>
+              <label><input type="checkbox" name="teamProperties" value="physical wallbreaker" /> Physical wallbreaker</label>
+              <label><input type="checkbox" name="teamProperties" value="special wallbreaker" /> Special wallbreaker</label>
+              <label><input type="checkbox" name="teamProperties" value="mixed wallbreaker" /> Mixed breaker</label>
+              <label><input type="checkbox" name="teamProperties" value="physical sweeper" /> Physical sweeper</label>
+              <label><input type="checkbox" name="teamProperties" value="special sweeper" /> Special sweeper</label>
+              <label><input type="checkbox" name="teamProperties" value="late game cleaner" /> Cleaner</label>
+              <label><input type="checkbox" name="teamProperties" value="revenge killer" /> Revenge killer</label>
+              <label><input type="checkbox" name="teamProperties" value="priority attacker" /> Priority attacker</label>
+
+              <p class="role-group">Defense</p>
+              <label><input type="checkbox" name="teamProperties" value="physical wall" /> Physical wall</label>
+              <label><input type="checkbox" name="teamProperties" value="special wall" /> Special wall</label>
+              <label><input type="checkbox" name="teamProperties" value="mixed wall" /> Mixed wall</label>
+              <label><input type="checkbox" name="teamProperties" value="tank" /> Tank</label>
+              <label><input type="checkbox" name="teamProperties" value="status absorber" /> Status absorber</label>
+
+              <p class="role-group">Momentum</p>
+              <label><input type="checkbox" name="teamProperties" value="offensive pivot" /> Offensive pivot</label>
+              <label><input type="checkbox" name="teamProperties" value="defensive pivot" /> Defensive pivot</label>
+              <label><input type="checkbox" name="teamProperties" value="voltturn pivot" /> VoltTurn pivot</label>
+
+              <p class="role-group">Hazards</p>
+              <label><input type="checkbox" name="teamProperties" value="hazard setter" /> Hazard setter</label>
+              <label><input type="checkbox" name="teamProperties" value="spikes setter" /> Spikes setter</label>
+              <label><input type="checkbox" name="teamProperties" value="toxic spikes setter" /> Toxic Spikes</label>
+              <label><input type="checkbox" name="teamProperties" value="hazard removal" /> Hazard removal</label>
+              <label><input type="checkbox" name="teamProperties" value="anti lead" /> Anti-lead</label>
+
+              <p class="role-group">Utility</p>
+              <label><input type="checkbox" name="teamProperties" value="speed control" /> Speed control</label>
+              <label><input type="checkbox" name="teamProperties" value="status spreader" /> Status spreader</label>
+              <label><input type="checkbox" name="teamProperties" value="knock off utility" /> Item removal</label>
+              <label><input type="checkbox" name="teamProperties" value="stallbreaker" /> Stallbreaker</label>
+              <label><input type="checkbox" name="teamProperties" value="phazer" /> Phazer</label>
+              <label><input type="checkbox" name="teamProperties" value="screens setter" /> Screens setter</label>
+              <label><input type="checkbox" name="teamProperties" value="cleric" /> Cleric</label>
+              <label><input type="checkbox" name="teamProperties" value="wish support" /> Wish support</label>
+
+              <p class="role-group">Field control</p>
+              <label><input type="checkbox" name="teamProperties" value="trick room setter" /> Trick Room</label>
+              <label><input type="checkbox" name="teamProperties" value="weather setter" /> Weather setter</label>
+              <label><input type="checkbox" name="teamProperties" value="terrain setter" /> Terrain setter</label>
+
+              <p class="role-group">Doubles/VGC</p>
+              <label><input type="checkbox" name="teamProperties" value="fake out support" /> Fake Out</label>
+              <label><input type="checkbox" name="teamProperties" value="redirection support" /> Redirection</label>
+              <label><input type="checkbox" name="teamProperties" value="doubles support" /> Doubles support</label>
+            </div>
+          </div>
+
+          <button type="submit" class="primary-action">Get suggestions</button>
         </form>
+
+        <aside class="panel model-panel">
+          <div class="panel-heading">
+            <p class="eyebrow">Feature engineering</p>
+            <h2>Soft roles, not hard labels</h2>
+          </div>
+          <div class="pipeline">
+            <div class="node input">User input</div>
+            <div class="node data">Showdown stats</div>
+            <div class="node data">Smogon sets</div>
+            <div class="node data">Pokemon data</div>
+            <div class="node feature">Role vectors + type coverage</div>
+            <div class="node model">Rank + coverage filter</div>
+          </div>
+          <div class="decision-grid">
+            <article>
+              <h3>Abilities</h3>
+              <p>Grouped by mechanical effect so similarity is meaningful.</p>
+            </article>
+            <article>
+              <h3>Items</h3>
+              <p>Mapped into setup, recovery, utility, and power archetypes.</p>
+            </article>
+            <article>
+              <h3>Moves</h3>
+              <p>Scored by category, type, priority, hazards, healing, and pivoting.</p>
+            </article>
+            <article>
+              <h3>Output</h3>
+              <p>Pokemon, item, moveset, EV spread, and explanation of usage.</p>
+            </article>
+          </div>
+        </aside>
       </section>
 
-      <section class="card">
-        <h2>Recommended Picks</h2>
-        <div id="result">
-          <p class="muted">Submit your team inputs to see recommendations.</p>
+      <section class="results-panel">
+        <div class="results-heading">
+          <div>
+            <p class="eyebrow">Team output</p>
+            <h2>Recommended builds</h2>
+          </div>
+          <p id="model-note" class="muted">Submit your team inputs to see recommendations.</p>
+        </div>
+        <div id="result" class="result-grid">
+          <div class="empty-state">No recommendations yet.</div>
         </div>
       </section>
     </main>

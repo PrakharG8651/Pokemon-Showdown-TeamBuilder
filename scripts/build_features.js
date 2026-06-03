@@ -25,12 +25,27 @@ const TYPE_LIST = [
 const DEFAULT_FORMATS = ["gen9ou", "gen9ubers"];
 
 const ROLE_MOVES = {
-  hazardSetter: ["stealth rock", "spikes", "toxic spikes", "sticky web"],
-  hazardRemoval: ["rapid spin", "defog", "mortal spin", "tidy up", "court change"],
-  pivot: ["u-turn", "volt switch", "flip turn", "parting shot", "teleport", "chilly reception"],
-  recovery: ["recover", "roost", "slack off", "soft-boiled", "wish", "moonlight", "morning sun"],
-  setup: ["swords dance", "nasty plot", "calm mind", "dragon dance", "bulk up", "quiver dance"],
-  speedControl: ["thunder wave", "tailwind", "trick room", "icy wind", "electroweb"]
+  hazardSetter: ["stealthrock", "spikes", "toxicspikes", "stickyweb", "stoneaxe"],
+  hazardRemoval: ["rapidspin", "defog", "mortalspin", "tidyup", "courtchange"],
+  pivot: ["uturn", "voltswitch", "flipturn", "partingshot", "teleport", "chillyreception"],
+  recovery: ["recover", "roost", "slackoff", "softboiled", "wish", "moonlight", "morningsun"],
+  setup: ["swordsdance", "nastyplot", "calmmind", "dragondance", "bulkup", "quiverdance", "victorydance"],
+  speedControl: ["thunderwave", "tailwind", "trickroom", "icywind", "electroweb", "glare"],
+  priority: ["suckerpunch", "extremespeed", "iceshard", "bulletpunch", "machpunch", "aquajet", "vacuumwave"],
+  statusSpreader: ["toxic", "willowisp", "thunderwave", "glare", "spore", "stunspore", "nuzzle", "yawn"],
+  phazer: ["roar", "whirlwind", "dragontail", "circlethrow", "haze"],
+  screens: ["reflect", "lightscreen", "auroraveil"],
+  trickRoom: ["trickroom"],
+  weatherSetter: ["raindance", "sunnyday", "sandstorm", "snowscape", "chillyreception"],
+  terrainSetter: ["electricterrain", "grassyterrain", "psychicterrain", "mistyterrain"],
+  cleric: ["healbell", "aromatherapy", "healingwish", "lunarblessing"],
+  wishSupport: ["wish"],
+  itemRemoval: ["knockoff", "trick", "switcheroo"],
+  stallbreaker: ["taunt", "encore", "disable", "substitute", "toxic"],
+  trapping: ["meanlook", "block", "spiderweb", "magmastorm", "thousandwaves"],
+  redirection: ["followme", "ragepowder"],
+  fakeOut: ["fakeout"],
+  doublesSupport: ["helpinghand", "wideguard", "quickguard", "coaching"]
 };
 
 function parseFormats(value) {
@@ -86,6 +101,10 @@ function normalizeName(name) {
   return String(name || "").trim().toLowerCase();
 }
 
+function normalizeKey(name) {
+  return normalizeName(name).replace(/[^a-z0-9]/g, "");
+}
+
 function normalizePercent(value) {
   if (!Number.isFinite(value)) return 0;
   // chaos values are percentages; convert to [0,1]
@@ -101,14 +120,7 @@ function getStatMap(statsArray) {
 }
 
 function getRoleScores(moveWeights, itemWeights) {
-  const scores = {
-    hazardSetter: 0,
-    hazardRemoval: 0,
-    pivot: 0,
-    recovery: 0,
-    setup: 0,
-    speedControl: 0
-  };
+  const scores = Object.fromEntries(Object.keys(ROLE_MOVES).map((role) => [role, 0]));
 
   for (const [role, moves] of Object.entries(ROLE_MOVES)) {
     for (const move of moves) {
@@ -117,8 +129,8 @@ function getRoleScores(moveWeights, itemWeights) {
     scores[role] = Math.min(1, scores[role]);
   }
 
-  if (itemWeights["choice scarf"]) {
-    scores.speedControl = Math.min(1, scores.speedControl + normalizePercent(itemWeights["choice scarf"]));
+  if (itemWeights.choicescarf) {
+    scores.speedControl = Math.min(1, scores.speedControl + normalizePercent(itemWeights.choicescarf));
   }
 
   return scores;
@@ -170,14 +182,16 @@ function mergeChaosEntries(entries) {
     merged.viabilityCeiling += Number(e["Viability Ceiling"] || 0) * rawCount;
 
     for (const [name, val] of Object.entries(e.Moves || {})) {
-      merged.moves[name.toLowerCase()] = (merged.moves[name.toLowerCase()] || 0) + Number(val) * rawCount;
+      const key = normalizeKey(name);
+      merged.moves[key] = (merged.moves[key] || 0) + Number(val);
     }
     for (const [name, val] of Object.entries(e.Items || {})) {
-      merged.items[name.toLowerCase()] = (merged.items[name.toLowerCase()] || 0) + Number(val) * rawCount;
+      const key = normalizeKey(name);
+      merged.items[key] = (merged.items[key] || 0) + Number(val);
     }
     for (const [name, val] of Object.entries(e.Abilities || {})) {
-      merged.abilities[name.toLowerCase()] =
-        (merged.abilities[name.toLowerCase()] || 0) + Number(val) * rawCount;
+      const key = normalizeKey(name);
+      merged.abilities[key] = (merged.abilities[key] || 0) + Number(val);
     }
     for (const [name, val] of Object.entries(e.Teammates || {})) {
       merged.teammates[name] = (merged.teammates[name] || 0) + Number(val) * rawCount;
@@ -187,6 +201,12 @@ function mergeChaosEntries(entries) {
   if (merged.rawCount > 0) {
     merged.usage /= merged.rawCount;
     merged.viabilityCeiling /= merged.rawCount;
+    for (const bucket of [merged.moves, merged.items, merged.abilities]) {
+      const total = Object.values(bucket).reduce((sum, value) => sum + Number(value || 0), 0);
+      for (const key of Object.keys(bucket)) {
+        bucket[key] = total > 0 ? (bucket[key] / total) * 100 : 0;
+      }
+    }
   }
 
   return merged;

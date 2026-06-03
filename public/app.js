@@ -1,73 +1,128 @@
 const form = document.getElementById("recommendation-form");
 const resultDiv = document.getElementById("result");
+const modelNote = document.getElementById("model-note");
+const healthPill = document.getElementById("health-pill");
 const teamPropertyBoxes = Array.from(document.querySelectorAll("input[name='teamProperties']"));
 const teamPropertiesNote = document.getElementById("team-properties-note");
 const MAX_TEAM_PROPERTIES = 8;
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function percent(value) {
+  return `${Math.round(Math.max(0, Math.min(1, Number(value || 0))) * 100)}%`;
+}
 
 function refreshTeamPropertyState() {
   const checked = teamPropertyBoxes.filter((box) => box.checked);
   teamPropertiesNote.textContent = `${checked.length} selected (max ${MAX_TEAM_PROPERTIES})`;
   const disableMore = checked.length >= MAX_TEAM_PROPERTIES;
   for (const box of teamPropertyBoxes) {
-    if (!box.checked) {
-      box.disabled = disableMore;
-    } else {
-      box.disabled = false;
-    }
+    box.disabled = !box.checked && disableMore;
   }
+}
+
+async function refreshHealth() {
+  try {
+    const response = await fetch("/api/health");
+    const data = await response.json();
+    healthPill.textContent = data.ok ? "API online" : "API unavailable";
+    healthPill.classList.toggle("is-online", Boolean(data.ok));
+  } catch (_error) {
+    healthPill.textContent = "API unavailable";
+    healthPill.classList.remove("is-online");
+  }
+}
+
+function renderRoleBars(roleProfile = []) {
+  return roleProfile
+    .map(
+      (role) => `
+        <div class="role-meter">
+          <span>${escapeHtml(role.label)}</span>
+          <div class="meter-track"><div style="width: ${percent(role.score)}"></div></div>
+        </div>
+      `
+    )
+    .join("");
+}
+
+function renderTeammates(teammates = []) {
+  if (!teammates.length) return "";
+  return `
+    <div class="teammate-block">
+      <p>Common teammates</p>
+      <div class="teammates">
+        ${teammates.map((mate) => `<span>${escapeHtml(mate.name)}</span>`).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function renderResult(data) {
+  modelNote.textContent = `${data.model.type.replaceAll("-", " ")} / ${data.model.month}`;
+
+  if (!data.picks?.length) {
+    resultDiv.innerHTML = `<div class="empty-state">No picks matched this request.</div>`;
+    return;
+  }
+
+  resultDiv.innerHTML = data.picks
+    .map((pick, index) => {
+      const imageHtml = pick.image
+        ? `<img class="pick-image" src="/${escapeHtml(pick.image)}" alt="${escapeHtml(pick.pokemon)}" loading="lazy" />`
+        : "";
+      const itemImageHtml = pick.itemImage
+        ? `<img class="item-image" src="${escapeHtml(pick.itemImage)}" alt="${escapeHtml(pick.item)}" loading="lazy" onerror="this.style.display='none'" />`
+        : "";
+
+      return `
+        <article class="pick">
+          <div class="rank">#${index + 1}</div>
+          <div class="pick-top">
+            ${imageHtml}
+            <div class="pick-title">
+              <p>${escapeHtml(pick.category || "General fit")}</p>
+              <h3>${escapeHtml(pick.pokemon)}</h3>
+              <div class="score-row">
+                <span>Fit ${percent(pick.score)}</span>
+                <span>Usage ${percent(pick.usageScore)}</span>
+                <span>Ceiling ${percent(pick.viabilityScore)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="build-lines">
+            <p><strong>Item</strong> ${itemImageHtml}<span>${escapeHtml(pick.item || "Leftovers")}</span></p>
+            <p><strong>EVs</strong> ${escapeHtml(pick.evSpread)} <span class="nature">${escapeHtml(pick.nature)}</span></p>
+            <p><strong>Moves</strong> ${escapeHtml((pick.moves || []).join(", "))}</p>
+          </div>
+
+          <div class="role-bars">${renderRoleBars(pick.roleProfile)}</div>
+          ${renderTeammates(pick.topTeammates)}
+          <p class="reason">${escapeHtml(pick.reason)}</p>
+        </article>
+      `;
+    })
+    .join("");
 }
 
 for (const box of teamPropertyBoxes) {
   box.addEventListener("change", refreshTeamPropertyState);
 }
-refreshTeamPropertyState();
-
-function renderResult(data) {
-  const picksHtml = data.picks
-    .map(
-      (pick) => {
-        const imageSrc = pick.image ? `/${pick.image}` : "";
-        const imageHtml = imageSrc
-          ? `<img class="pick-image" src="${imageSrc}" alt="${pick.pokemon}" loading="lazy" />`
-          : "";
-        const itemImageHtml = pick.itemImage
-          ? `<img class="item-image" src="${pick.itemImage}" alt="${pick.item}" loading="lazy" onerror="this.style.display='none'" />`
-          : "";
-        return `
-        <article class="pick">
-          <div class="pick-top">
-            ${imageHtml}
-            <div>
-              <h3>${pick.pokemon}</h3>
-              <p><strong>Category:</strong> ${pick.category || "General Fit"}</p>
-              <p><strong>Score:</strong> ${pick.score}</p>
-            </div>
-          </div>
-          <p class="item-row"><strong>Item:</strong> ${itemImageHtml}<span>${pick.item}</span></p>
-          <p><strong>Moves:</strong> ${pick.moves.join(", ")}</p>
-          <p><strong>EVs:</strong> ${pick.evSpread} (${pick.nature})</p>
-          <p><strong>Why:</strong> ${pick.reason}</p>
-        </article>
-      `;
-      }
-    )
-    .join("");
-
-  resultDiv.innerHTML = `
-    <p><strong>Format:</strong> ${data.format}</p>
-    <p><strong>Playstyle:</strong> ${data.playstyle}</p>
-    ${picksHtml}
-  `;
-}
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const selectedProperties = teamPropertyBoxes
-    .filter((box) => box.checked)
-    .map((box) => box.value);
+  const selectedProperties = teamPropertyBoxes.filter((box) => box.checked).map((box) => box.value);
   if (selectedProperties.length > MAX_TEAM_PROPERTIES) {
-    resultDiv.innerHTML = `<p class='muted'>Please select up to ${MAX_TEAM_PROPERTIES} properties.</p>`;
+    resultDiv.innerHTML = `<div class="empty-state">Select up to ${MAX_TEAM_PROPERTIES} role needs.</div>`;
     return;
   }
 
@@ -76,7 +131,8 @@ form.addEventListener("submit", async (event) => {
   payload.teamProperties = selectedProperties;
   payload.roleNeeds = selectedProperties.join(", ");
 
-  resultDiv.innerHTML = "<p class='muted'>Loading recommendations...</p>";
+  modelNote.textContent = "Scoring candidates...";
+  resultDiv.innerHTML = `<div class="empty-state">Loading recommendations...</div>`;
 
   try {
     const response = await fetch("/api/recommend", {
@@ -89,11 +145,13 @@ form.addEventListener("submit", async (event) => {
       throw new Error("Request failed");
     }
 
-    const data = await response.json();
-    renderResult(data);
+    renderResult(await response.json());
   } catch (error) {
-    resultDiv.innerHTML =
-      "<p class='muted'>Could not fetch recommendations. Please try again.</p>";
+    modelNote.textContent = "Recommendation request failed";
+    resultDiv.innerHTML = `<div class="empty-state">Could not fetch recommendations. Check the server output for details.</div>`;
     console.error(error);
   }
 });
+
+refreshTeamPropertyState();
+refreshHealth();

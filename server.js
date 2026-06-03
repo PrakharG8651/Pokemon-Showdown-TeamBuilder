@@ -1,9 +1,28 @@
 const express = require("express");
+const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { execFile } = require("child_process");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+function resolvePythonCommand() {
+  if (process.env.PYTHON) return process.env.PYTHON;
+
+  const bundledPython = path.join(
+    os.homedir(),
+    ".cache",
+    "codex-runtimes",
+    "codex-primary-runtime",
+    "dependencies",
+    "python",
+    "python.exe"
+  );
+  if (fs.existsSync(bundledPython)) return bundledPython;
+
+  return "python";
+}
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
@@ -34,7 +53,7 @@ app.post("/api/recommend", (req, res) => {
     String(topK || 6)
   ];
 
-  execFile("python", args, { cwd: __dirname }, (error, stdout, stderr) => {
+  execFile(resolvePythonCommand(), args, { cwd: __dirname }, (error, stdout, stderr) => {
     if (error) {
       return res.status(500).json({
         error: "Model inference failed",
@@ -52,7 +71,7 @@ app.post("/api/recommend", (req, res) => {
           roleNeeds: roleNeedsText
         },
         model: {
-          type: "logistic-ranker-baseline",
+          type: data.scoringMode || "logistic-ranker-baseline",
           month: modelMonth
         },
         recognizedTeam: data.partialTeamRecognized || [],
