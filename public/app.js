@@ -53,6 +53,40 @@ function renderRoleBars(roleProfile = []) {
     .join("");
 }
 
+function renderScoreBreakdown(breakdown = {}) {
+  const labels = {
+    synergy: "Synergy",
+    role: "Role",
+    coverage: "Coverage",
+    structure: "Structure",
+    playstyle: "Style",
+    confidence: "Data",
+    category: "Category",
+    teamEvidence: "Teams"
+  };
+
+  return Object.entries(labels)
+    .filter(([key]) => breakdown[key] !== undefined)
+    .map(
+      ([key, label]) => `
+        <div class="expert-score">
+          <span>${label}</span>
+          <strong>${percent(breakdown[key])}</strong>
+        </div>
+      `
+    )
+    .join("");
+}
+
+function renderTeamFitNotes(notes = []) {
+  if (!notes.length) return "";
+  return `
+    <div class="fit-notes">
+      ${notes.map((note) => `<span>${escapeHtml(note)}</span>`).join("")}
+    </div>
+  `;
+}
+
 function renderTeammates(teammates = []) {
   if (!teammates.length) return "";
   return `
@@ -105,6 +139,8 @@ function renderResult(data) {
           </div>
 
           <div class="role-bars">${renderRoleBars(pick.roleProfile)}</div>
+          <div class="expert-grid">${renderScoreBreakdown(pick.scoreBreakdown)}</div>
+          ${renderTeamFitNotes(pick.teamFitNotes)}
           ${renderTeammates(pick.topTeammates)}
           <p class="reason">${escapeHtml(pick.reason)}</p>
         </article>

@@ -123,7 +123,7 @@ h3 {
 }
 
 .input-panel {
-  flex: 0 0 410px;
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
@@ -176,7 +176,7 @@ select:focus {
 
 .role-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   max-height: 430px;
   overflow: auto;
@@ -451,6 +451,55 @@ select:focus {
   background: linear-gradient(90deg, var(--green), var(--violet));
 }
 
+.expert-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 12px;
+}
+
+.expert-score {
+  min-width: 0;
+  border: 1px solid #dfe4e8;
+  border-radius: 8px;
+  padding: 7px;
+  background: #fbfcfd;
+}
+
+.expert-score span,
+.expert-score strong {
+  display: block;
+}
+
+.expert-score span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 850;
+}
+
+.expert-score strong {
+  margin-top: 2px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.fit-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.fit-notes span {
+  border: 1px solid #b8d2cc;
+  border-radius: 999px;
+  padding: 4px 7px;
+  color: var(--green);
+  background: var(--green-soft);
+  font-size: 12px;
+  font-weight: 800;
+}
+
 .teammate-block {
   margin-bottom: 12px;
 }
@@ -482,15 +531,11 @@ select:focus {
 }
 
 @media (max-width: 980px) {
-  .workspace {
-    flex-direction: column;
-  }
-
-  .input-panel {
-    flex-basis: auto;
-  }
-
   .result-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .role-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

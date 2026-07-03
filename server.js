@@ -43,6 +43,8 @@ app.post("/api/recommend", (req, res) => {
     "scripts/recommend_ranker.py",
     "--month",
     modelMonth,
+    "--format",
+    format || "gen9ou",
     "--partial-team",
     partialTeam || "",
     "--role-needs",
